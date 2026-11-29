@@ -1,0 +1,638 @@
+<style>
+  .bl-sheet{position:fixed;inset:0;background:#F5F9FE;z-index:70;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .bl-sheet.blOpen{display:block}
+  .bl-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .bl-head b{font-size:19px;font-weight:500}
+  .bl-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .bl-body{padding:14px 14px 96px}
+  .bl-box{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:14px;margin-bottom:12px}
+  .bl-box h4{margin:0 0 8px;font-size:14px;color:#154E9A;font-weight:500}
+  .bl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;color:#5B6B7F}
+  .bl-rate{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .bl-rate input{width:96px;font-size:16px;padding:8px 10px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;color:#154E9A;font-weight:600}
+  .bl-addbtn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px 9px 9px;border:0;border-radius:999px;background:#EAF3FD;color:#154E9A;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+  .bl-addbtn .ic{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#5BA3F0,#1F6FD1);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(31,111,209,.35)}
+  .bl-lbl{display:block;font-size:12px;color:#5B6B7F;margin:10px 0 4px}
+  .bl-in{width:100%;font-size:16px;padding:10px 12px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;font-family:inherit}
+  .bl-in[readonly]{background:#EAF3FD;color:#154E9A;font-weight:500}
+  .bl-contact{margin-top:6px;padding:7px 12px;border:0;border-radius:10px;background:#EAF3FD;color:#154E9A;font-size:13px;font-weight:500;cursor:pointer;display:none}
+  .bl-btn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#1F6FD1;color:#fff;font-size:16px;font-weight:500;cursor:pointer}
+  .bl-btn:disabled,.bl-act:disabled{opacity:.6}
+  .bl-btn-sec{width:100%;margin-top:8px;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#fff;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer}
+  .bl-btn-danger{background:#B42318}
+  .bl-err{color:#B42318;font-size:13px;margin-top:8px;min-height:16px}
+  .bl-h{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:.5px solid #C9DBF3;font-size:14px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .bl-h small{display:block;font-size:12px;color:#5B6B7F;margin-top:2px}
+  .bl-h b{font-weight:500;white-space:nowrap}
+  .bl-muted{font-size:13px;color:#5B6B7F}
+  .bl-acts{display:flex;gap:8px;margin-top:14px}
+  .bl-act{flex:1;padding:12px 6px;border:0;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;color:#fff}
+  .bl-act.save{background:#1F6FD1}
+  .bl-act.wa{background:#25D366}
+  .bl-act.cancel{background:#fff;color:#B42318;border:.5px solid #F0B4AE}
+  .bl-note{font-size:12px;color:#B42318;margin-top:8px;text-align:center;min-height:14px}
+
+  .bl-paper{background:#fff;border-radius:16px;overflow:hidden;border:1px solid #C9DBF3;box-shadow:0 6px 18px rgba(21,78,154,.12);max-width:480px;margin:0 auto}
+  .bl-pap-top{background:linear-gradient(135deg,#4A8FE0,#154E9A);color:#fff;padding:20px 18px 16px;text-align:center}
+  .bl-pap-brand{font-size:24px;font-weight:700;letter-spacing:.4px}
+  .bl-pap-sub{font-size:11px;letter-spacing:4px;opacity:.92;margin-top:4px}
+  .bl-pap-body{padding:16px 18px 18px}
+  .bl-chips{display:flex;justify-content:space-between;font-size:12px;color:#5B6B7F;margin-bottom:12px}
+  .bl-cust-box{background:#EAF3FD;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .bl-cust-box b{display:block;font-size:17px;color:#154E9A}
+  .bl-cust-box small{font-size:12px;color:#5B6B7F}
+  .bl-tbl{width:100%;border-collapse:collapse;font-size:14px}
+  .bl-tbl td{padding:9px 2px;border-bottom:.5px solid #C9DBF3}
+  .bl-tbl td:last-child{text-align:right;white-space:nowrap}
+  .bl-total{background:#154E9A;color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700;margin-top:12px}
+  .bl-pay{margin-top:10px;font-size:14px}
+  .bl-pay div{display:flex;justify-content:space-between;padding:4px 0}
+  .bl-pay .red{color:#B42318;font-weight:600}
+  .bl-foot{text-align:center;font-size:12px;color:#5B6B7F;margin-top:14px;border-top:1px dashed #C9DBF3;padding-top:10px}
+
+  .bl-menu{position:fixed;inset:0;background:rgba(17,24,39,.35);z-index:80;display:none;align-items:flex-end;justify-content:center}
+  .bl-menu-box{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+  .bl-menu-title{font-size:14px;color:#5B6B7F;margin-bottom:10px;text-align:center}
+</style>
+
+<div id="blSheet" class="bl-sheet">
+  <div class="bl-head">
+    <b>Bill</b>
+    <button id="blX" class="bl-x" type="button">×</button>
+  </div>
+
+  <div class="bl-body">
+    <div id="blTop" class="bl-top">
+      <div class="bl-rate">
+        Default rate ₹ <input id="blDefRate" type="number" inputmode="decimal"> / bigha
+      </div>
+      <button id="blAdd" class="bl-addbtn" type="button">
+        <span class="ic"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg></span>
+        Add bill
+      </button>
+    </div>
+
+    <div id="blFormBox" class="bl-box" style="display:none">
+      <h4>New bill</h4>
+      <form id="blForm">
+        <label class="bl-lbl" for="blName">Customer name</label>
+        <input id="blName" class="bl-in" list="blNames" placeholder="Name" autocomplete="off" required>
+        <datalist id="blNames"></datalist>
+        <button id="blContact" class="bl-contact" type="button">Pick from contacts</button>
+
+        <label class="bl-lbl" for="blMob">Mobile (optional)</label>
+        <input id="blMob" class="bl-in" type="tel" inputmode="numeric" placeholder="10 digit">
+
+        <label class="bl-lbl" for="blVill">Village (optional)</label>
+        <input id="blVill" class="bl-in" placeholder="Village">
+
+        <label class="bl-lbl" for="blBigha">Bigha</label>
+        <input id="blBigha" class="bl-in" type="number" inputmode="decimal" step="any" placeholder="0" required>
+
+        <label class="bl-lbl" for="blDisc">Discount (₹)</label>
+        <input id="blDisc" class="bl-in" type="number" inputmode="decimal" placeholder="0">
+
+        <label class="bl-lbl" for="blTotal">Total (auto)</label>
+        <input id="blTotal" class="bl-in" readonly value="0">
+
+        <label class="bl-lbl" for="blCash">Cash (₹)</label>
+        <input id="blCash" class="bl-in" type="number" inputmode="decimal" placeholder="0">
+
+        <label class="bl-lbl" for="blOnline">Online (₹)</label>
+        <input id="blOnline" class="bl-in" type="number" inputmode="decimal" placeholder="0">
+
+        <label class="bl-lbl" for="blCredit">Credit (auto)</label>
+        <input id="blCredit" class="bl-in" readonly value="0">
+
+        <label class="bl-lbl" for="blDays">Due in</label>
+        <input id="blDays" class="bl-in" type="number" inputmode="numeric" placeholder="days">
+
+        <label class="bl-lbl" for="blDueAuto">Due date (auto)</label>
+        <input id="blDueAuto" class="bl-in" readonly placeholder="">
+
+        <label class="bl-lbl" for="blRate">Rate (₹ per bigha)</label>
+        <input id="blRate" class="bl-in" type="number" inputmode="decimal" required>
+
+        <button class="bl-btn" type="submit" id="blOk">OK</button>
+        <div id="blErr" class="bl-err"></div>
+      </form>
+    </div>
+
+    <div id="blPreviewBox" style="display:none">
+      <div id="blPreview"></div>
+      <div class="bl-acts">
+        <button id="blCancelBtn" class="bl-act cancel" type="button">Cancel</button>
+        <button id="blWaBtn" class="bl-act wa" type="button">WhatsApp</button>
+        <button id="blSaveBtn" class="bl-act save" type="button">Save</button>
+      </div>
+      <div id="blPrevNote" class="bl-note"></div>
+    </div>
+
+    <div id="blHistPaperBox" style="display:none">
+      <div id="blHistPaper"></div>
+      <div class="bl-acts">
+        <button id="blHWa" class="bl-act wa" type="button">WhatsApp</button>
+        <button id="blHSave" class="bl-act save" type="button">Save</button>
+      </div>
+    </div>
+
+    <div id="blHistBox" class="bl-box">
+      <h4>History</h4>
+      <div id="blHist"></div>
+    </div>
+  </div>
+
+  <div id="blMenu" class="bl-menu">
+    <div class="bl-menu-box">
+      <div id="blMenuTitle" class="bl-menu-title"></div>
+      <button id="blEdit" class="bl-btn" type="button">Edit</button>
+      <button id="blDel" class="bl-btn bl-btn-danger" type="button">Delete</button>
+      <button id="blMenuClose" class="bl-btn-sec" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function () {
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var FALLBACK_RATE = 1100;
+
+  var mode = 'new';
+  var editNo = null;
+  var editTime = null;
+  var draft = null;
+  var draftBlob = null;
+  var histBill = null;
+  var menuBill = null;
+  var pressTimer = null;
+  var longFired = false;
+
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rs(n) { return '₹ ' + Number(n || 0).toLocaleString('en-IN'); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function errText(e) { return String(e && e.message ? e.message : e); }
+
+  function bills() { return (window.APP && window.APP.bills) || []; }
+  function defaults() {
+    return (window.APP && window.APP.billDefault) || { estNo: 'Draft', defaultRate: FALLBACK_RATE };
+  }
+
+  function showErr(msg) { $('blErr').textContent = errText(msg); }
+  function note(msg) { $('blPrevNote').textContent = msg || ''; }
+
+  // 2026-12-18 -> 18 Dec 2026
+  function fmtDue(s) {
+    if (!s) return '';
+    var p = String(s).split('-');
+    if (p.length !== 3) return s;
+    return p[2] + ' ' + MON[Number(p[1]) - 1] + ' ' + p[0];
+  }
+
+  // नाम के बाद स्पेस और "Ji" (J बड़ा, i छोटा), चाहे लिखा हो जी, ji, JI, Ji या jI
+  function dispName(n) {
+    var s = String(n || '').trim().replace(/\s+(जी|ji|JI|Ji|jI)$/, '').trim();
+    return s ? s + ' Ji' : '';
+  }
+
+  function dueFromDays(days) {
+    var d = new Date(Date.now() + days * 86400000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function daysUntil(due) {
+    if (!due) return 0;
+    var p = String(due).split('-');
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return Math.max(1, Math.ceil((d - new Date()) / 86400000));
+  }
+
+  // फ़ॉर्म में दिन डालते ही ड्यू डेट अपने-आप दिखे
+  function updateDueAuto() {
+    var days = parseInt($('blDays').value, 10) || 0;
+    $('blDueAuto').value = days > 0 ? fmtDue(dueFromDays(days)) : '';
+  }
+
+  function show(view) {
+    $('blTop').style.display = view === 'list' ? 'flex' : 'none';
+    $('blHistBox').style.display = view === 'list' ? 'block' : 'none';
+    $('blFormBox').style.display = view === 'form' ? 'block' : 'none';
+    $('blPreviewBox').style.display = view === 'preview' ? 'block' : 'none';
+    $('blHistPaperBox').style.display = view === 'hist' ? 'block' : 'none';
+  }
+
+  function calc() {
+    var bigha = parseFloat($('blBigha').value) || 0;
+    var rate = parseFloat($('blRate').value) || 0;
+    var disc = parseFloat($('blDisc').value) || 0;
+    var cash = parseFloat($('blCash').value) || 0;
+    var online = parseFloat($('blOnline').value) || 0;
+    var total = Math.max(0, Math.round(bigha * rate - disc));
+    $('blTotal').value = String(total);
+    $('blCredit').value = String(total - cash - online);
+  }
+
+  function paperHtml(b) {
+    var disc = Number(b.discount) || 0;
+    var gross = Number(b.total) + disc;
+    var noLabel = b.no === 'Draft' ? '(on save)' : b.no;
+    return '<div class="bl-paper">' +
+      '<div class="bl-pap-top"><div class="bl-pap-brand">Gayatri Harvesters</div><div class="bl-pap-sub">ESTIMATE</div></div>' +
+      '<div class="bl-pap-body">' +
+        '<div class="bl-chips"><span>Bill No: <b>' + esc(noLabel) + '</b></span><span>' + esc(b.time) + '</span></div>' +
+        '<div class="bl-cust-box"><b>' + esc(dispName(b.customer)) + '</b>' +
+          (b.mobile ? '<small>Mobile: ' + esc(b.mobile) + '</small>' : '') +
+          (b.village ? '<small> · Village: ' + esc(b.village) + '</small>' : '') +
+        '</div>' +
+        '<table class="bl-tbl">' +
+          '<tr><td>Bigha</td><td>' + esc(b.bigha) + ' × ' + rs(b.rate) + '</td></tr>' +
+          '<tr><td>Amount</td><td>' + rs(gross) + '</td></tr>' +
+          (disc > 0 ? '<tr><td>Discount</td><td>- ' + rs(disc) + '</td></tr>' : '') +
+        '</table>' +
+        '<div class="bl-total"><span>Grand Total</span><span>' + rs(b.total) + '</span></div>' +
+        '<div class="bl-pay">' +
+          '<div><span>Paid (cash)</span><span>' + rs(b.cash) + '</span></div>' +
+          '<div><span>Paid (online)</span><span>' + rs(b.online) + '</span></div>' +
+          (Number(b.credit) > 0
+            ? '<div class="red"><span>Balance (credit)</span><span>' + rs(b.credit) + '</span></div>' +
+              '<div><span>Due date</span><span>' + esc(fmtDue(b.due)) + '</span></div>'
+            : '') +
+        '</div>' +
+        '<div class="bl-foot">Thank you · Gayatri Harvesters</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  // हिंदी मैसेज: डिस्काउंट और उधारी की लाइनें सिर्फ़ तभी जब लागू हों
+  function msgText(b) {
+    var disc = Number(b.discount) || 0;
+    var lines = [
+      'नमस्ते ' + dispName(b.customer) + ',',
+      'गायत्री हार्वेस्टर की ओर से आपका बिल:',
+      '',
+      'बीघा: ' + b.bigha + ' × ₹' + b.rate
+    ];
+    if (disc > 0) lines.push('डिस्काउंट: ₹' + disc);
+    lines.push('कुल रकम: ₹' + b.total);
+    lines.push('जमा (कैश + ऑनलाइन): ₹' + (Number(b.cash) + Number(b.online)));
+    if (Number(b.credit) > 0) {
+      lines.push('बकाया: ₹' + b.credit);
+      lines.push('ड्यू डेट: ' + fmtDue(b.due));
+    }
+    lines.push('');
+    lines.push('धन्यवाद 🙏');
+    return lines.join('\n');
+  }
+
+  function makeBlob(el) {
+    if (!el || !window.html2canvas) return Promise.resolve(null);
+    return html2canvas(el, { scale: 2, backgroundColor: '#ffffff' })
+      .then(function (c) { return new Promise(function (res) { c.toBlob(res, 'image/png'); }); })
+      .catch(function () { return null; });
+  }
+
+  function waUrl(b, text) {
+    var enc = encodeURIComponent(text);
+    return b.mobile ? 'https://wa.me/91' + b.mobile + '?text=' + enc : 'https://wa.me/?text=' + enc;
+  }
+
+  // फ़ोटो + मैसेज: फ़ोन पर शेयर मेन्यू; नहीं तो फ़ोटो डाउनलोड और WhatsApp चैट
+  // (गेस्चर खोने से बचने के लिए कोई await नहीं)
+  function sendWa(b, blob) {
+    var text = msgText(b);
+    var file = blob ? new File([blob], 'bill-' + (b.no === 'Draft' ? 'new' : b.no) + '.png', { type: 'image/png' }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], text: text }).catch(function () {});
+      return;
+    }
+    if (file) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    window.open(waUrl(b, text), '_blank');
+  }
+
+  function renderHist() {
+    var list = bills();
+    $('blHist').innerHTML = list.length
+      ? list.map(function (b, i) {
+          return '<div class="bl-h" data-i="' + i + '"><span>' + esc(dispName(b.customer)) + ' · ' + esc(b.no) +
+            '<small>' + esc(b.time) + ' · ' + esc(b.bigha) + ' bigha' + (Number(b.credit) > 0 ? ' · Credit ' + rs(b.credit) : '') + '</small></span>' +
+            '<b>' + rs(b.total) + '</b></div>';
+        }).join('')
+      : '<div class="bl-muted">No bills yet</div>';
+  }
+
+  function fillNames() {
+    var seen = {};
+    var opts = '';
+    bills().forEach(function (b) {
+      if (b.customer && !seen[b.customer]) {
+        seen[b.customer] = true;
+        opts += '<option value="' + esc(b.customer) + '"></option>';
+      }
+    });
+    $('blNames').innerHTML = opts;
+  }
+
+  window.renderBill = function () {
+    if (!window.APP) return;
+    if (document.activeElement !== $('blDefRate')) $('blDefRate').value = defaults().defaultRate;
+    renderHist();
+    fillNames();
+  };
+
+  function openForm(bill) {
+    $('blErr').textContent = '';
+    mode = bill ? 'edit' : 'new';
+    editNo = bill ? bill.no : null;
+    editTime = bill ? bill.time : null;
+    var rate = defaults().defaultRate;
+    $('blName').value = bill ? bill.customer : '';
+    $('blMob').value = bill ? bill.mobile : '';
+    $('blVill').value = bill ? bill.village : '';
+    $('blBigha').value = bill ? bill.bigha : '';
+    $('blRate').value = bill ? bill.rate : rate;
+    $('blDisc').value = bill && bill.discount ? bill.discount : '';
+    $('blCash').value = bill && bill.cash ? bill.cash : '';
+    $('blOnline').value = bill && bill.online ? bill.online : '';
+    $('blDays').value = bill && Number(bill.credit) > 0 ? daysUntil(bill.due) : '';
+    calc();
+    updateDueAuto();
+    show('form');
+    setTimeout(function () { $('blName').focus(); }, 100);
+  }
+
+  function readForm() {
+    return {
+      customer: $('blName').value.trim(),
+      mobile: $('blMob').value.trim(),
+      village: $('blVill').value.trim(),
+      bigha: parseFloat($('blBigha').value) || 0,
+      rate: parseFloat($('blRate').value) || 0,
+      discount: parseFloat($('blDisc').value) || 0,
+      cash: parseFloat($('blCash').value) || 0,
+      online: parseFloat($('blOnline').value) || 0,
+      days: parseInt($('blDays').value, 10) || 0
+    };
+  }
+
+  function localCheck(f) {
+    if (!f.customer) return 'Customer ka naam likhein';
+    if (f.mobile && f.mobile.replace(/\D/g, '').length !== 10) return 'Mobile 10 digit ka hona chahiye';
+    if (!(f.bigha > 0)) return 'Bigha sahi se daalein';
+    if (!(f.rate > 0)) return 'Rate sahi se daalein';
+    var total = Math.round(f.bigha * f.rate) - f.discount;
+    if (total < 0) return 'Discount total se zyada hai';
+    var credit = total - f.cash - f.online;
+    if (credit < 0) return 'Cash + online, total se zyada hai';
+    if (credit > 0 && f.days < 1) return 'Credit ke liye due days daalein';
+    return '';
+  }
+
+  // OK: बिल अभी सेव नहीं होता, पहले पक्का कागज़ दिखता है
+  $('blForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('blErr').textContent = '';
+    var f = readForm();
+    var err = localCheck(f);
+    if (err) { showErr(err); return; }
+    var total = Math.round(f.bigha * f.rate) - f.discount;
+    var credit = total - f.cash - f.online;
+    draft = {
+      no: editNo || defaults().estNo,
+      time: editTime || 'Now',
+      season: window.APP ? window.APP.active : '',
+      customer: f.customer,
+      mobile: f.mobile.replace(/\D/g, '').slice(-10),
+      village: f.village,
+      bigha: f.bigha,
+      rate: f.rate,
+      discount: f.discount,
+      cash: f.cash,
+      online: f.online,
+      total: total,
+      credit: credit,
+      days: f.days,
+      due: credit > 0 ? dueFromDays(f.days) : ''
+    };
+    draftBlob = null;
+    note('');
+    $('blPreview').innerHTML = paperHtml(draft);
+    show('preview');
+    makeBlob($('blPreview').querySelector('.bl-paper')).then(function (b) { draftBlob = b; });
+  });
+
+  function setPrevBusy(on) {
+    $('blSaveBtn').disabled = on;
+    $('blWaBtn').disabled = on;
+    $('blCancelBtn').disabled = on;
+  }
+
+  // सेव (नया या एडिट): सर्वर पर लिखता है, फिर सूची पर लौटता है
+  function doSave(after) {
+    var b = draft;
+    var payload = {
+      customer: b.customer, mobile: b.mobile, village: b.village, bigha: b.bigha, rate: b.rate,
+      discount: b.discount, cash: b.cash, online: b.online, days: b.days
+    };
+    setPrevBusy(true);
+    var runner = google.script.run
+      .withSuccessHandler(function (r) {
+        setPrevBusy(false);
+        onSaved(r.bill);
+        if (after) after();
+      })
+      .withFailureHandler(function (err) {
+        setPrevBusy(false);
+        note(errText(err));
+      });
+    if (mode === 'edit') runner.updateBill(editNo, payload);
+    else runner.saveBill(payload);
+  }
+
+  function onSaved(bill) {
+    var d = window.APP;
+    if (d) {
+      if (mode === 'edit') {
+        d.bills = d.bills.map(function (x) { return x.no === bill.no ? bill : x; });
+      } else {
+        d.bills.unshift(bill);
+        var n = parseInt(String(bill.no).replace(/\D/g, ''), 10) || 0;
+        d.billDefault.estNo = 'EST-' + String(n + 1).padStart(4, '0');
+      }
+    }
+    mode = 'new';
+    editNo = null;
+    editTime = null;
+    draft = null;
+    draftBlob = null;
+    window.renderBill();
+    show('list');
+    window.refreshAll();
+  }
+
+  $('blSaveBtn').addEventListener('click', function () { if (draft) doSave(); });
+
+  $('blWaBtn').addEventListener('click', function () {
+    if (!draft) return;
+    var b = draft;
+    var blob = draftBlob;
+    sendWa(b, blob);
+    doSave();
+  });
+
+  $('blCancelBtn').addEventListener('click', function () {
+    draft = null;
+    draftBlob = null;
+    mode = 'new';
+    editNo = null;
+    editTime = null;
+    show('list');
+  });
+
+  function showHist(i) {
+    var list = bills();
+    if (!list[i]) return;
+    histBill = list[i];
+    $('blHistPaper').innerHTML = paperHtml(histBill);
+    show('hist');
+  }
+
+  $('blHWa').addEventListener('click', function () {
+    if (!histBill) return;
+    var b = histBill;
+    makeBlob($('blHistPaper').querySelector('.bl-paper')).then(function (blob) { sendWa(b, blob); });
+  });
+  $('blHSave').addEventListener('click', function () { show('list'); });
+
+  // हिस्ट्री: सादा टैप = बिल, लंबा दबाना = Edit / Delete
+  var hist = $('blHist');
+  hist.addEventListener('pointerdown', function (e) {
+    var row = e.target.closest('.bl-h');
+    if (!row) return;
+    longFired = false;
+    var i = Number(row.dataset.i);
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () {
+      longFired = true;
+      openMenu(i);
+    }, 500);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(function (ev) {
+    hist.addEventListener(ev, function () { clearTimeout(pressTimer); });
+  });
+  hist.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  hist.addEventListener('click', function (e) {
+    if (longFired) { longFired = false; return; }
+    var row = e.target.closest('.bl-h');
+    if (row) showHist(Number(row.dataset.i));
+  });
+
+  function openMenu(i) {
+    var list = bills();
+    if (!list[i]) return;
+    menuBill = list[i];
+    $('blMenuTitle').textContent = dispName(menuBill.customer) + ' · ' + menuBill.no;
+    $('blMenu').style.display = 'flex';
+  }
+
+  function closeMenu() {
+    $('blMenu').style.display = 'none';
+    menuBill = null;
+  }
+
+  $('blMenuClose').addEventListener('click', closeMenu);
+  $('blMenu').addEventListener('click', function (e) { if (e.target === $('blMenu')) closeMenu(); });
+
+  $('blEdit').addEventListener('click', function () {
+    var b = menuBill;
+    closeMenu();
+    if (b) openForm(b);
+  });
+
+  $('blDel').addEventListener('click', function () {
+    var b = menuBill;
+    closeMenu();
+    if (!b) return;
+    if (!confirm('Delete this bill permanently?')) return;
+    google.script.run
+      .withSuccessHandler(function () {
+        if (window.APP) window.APP.bills = window.APP.bills.filter(function (x) { return x.no !== b.no; });
+        window.renderBill();
+        window.refreshAll();
+      })
+      .withFailureHandler(function (err) { alert(errText(err)); })
+      .deleteBill(b.no);
+  });
+
+  window.openBill = function (showForm) {
+    $('blSheet').classList.add('blOpen');
+    if (showForm) openForm(null); else show('list');
+    window.renderBill();
+  };
+
+  window.closeBill = function () {
+    $('blSheet').classList.remove('blOpen');
+    draft = null;
+    draftBlob = null;
+    mode = 'new';
+    editNo = null;
+    editTime = null;
+    show('list');
+  };
+
+  $('blX').addEventListener('click', function () { window.closeBill(); });
+  $('blAdd').addEventListener('click', function () { openForm(null); });
+
+  // डिफ़ॉल्ट रेट बदला तो अगले सभी नए बिलों में वही चलेगा
+  $('blDefRate').addEventListener('change', function () {
+    var r = parseFloat(this.value);
+    if (!(r > 0) || !hasRun()) return;
+    google.script.run
+      .withSuccessHandler(function (res) { if (window.APP) window.APP.billDefault.defaultRate = res.defaultRate; })
+      .withFailureHandler(function (err) { alert(errText(err)); })
+      .setBillDefaultRate(r);
+  });
+
+  ['blBigha', 'blRate', 'blDisc', 'blCash', 'blOnline'].forEach(function (id) {
+    $(id).addEventListener('input', calc);
+  });
+  $('blDays').addEventListener('input', updateDueAuto);
+
+  if (navigator.contacts && navigator.contacts.select) {
+    $('blContact').style.display = 'block';
+    $('blContact').addEventListener('click', function () {
+      navigator.contacts.select(['name', 'tel'], { multiple: false }).then(function (list) {
+        if (!list || !list.length) return;
+        var c = list[0];
+        if (c.name && c.name[0]) $('blName').value = c.name[0];
+        if (c.tel && c.tel[0]) $('blMob').value = String(c.tel[0]).replace(/\D/g, '').slice(-10);
+      }).catch(function () {});
+    });
+  }
+})();
+
+(function () {
+  var sheet = document.getElementById('blSheet');
+  if (!sheet) return;
+  var pad = document.createElement('div');
+  pad.style.height = '84px';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:.5px solid #C9DBF3;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5';
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '← Back';
+  b.style.cssText = 'width:100%;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#EAF3FD;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer';
+  b.addEventListener('click', function () { window.closeBill(); });
+  bar.appendChild(b);
+  sheet.appendChild(pad);
+  sheet.appendChild(bar);
+})();
+</script>

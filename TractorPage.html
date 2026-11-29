@@ -1,0 +1,338 @@
+<style>
+  [hidden]{display:none!important}
+  .tr-sheet{position:fixed;inset:0;background:#F5F9FE;z-index:66;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .tr-sheet.trOpen{display:block}
+  .tr-sheet.trOnlyForm #trPage{display:none}
+  .tr-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .tr-head b{font-size:19px;font-weight:500}
+  .tr-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .tr-body{padding:14px 14px 96px}
+  .tr-rate{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;color:#5B6B7F}
+  .tr-rate-in{width:96px;font-size:16px;padding:8px 10px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;color:#154E9A;font-weight:600}
+  .tr-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .tr-tile{background:#fff;border:.5px solid #C9DBF3;border-radius:12px;padding:10px;text-align:center}
+  .tr-tile small{display:block;font-size:11px;color:#5B6B7F;margin-bottom:4px}
+  .tr-tile b{font-size:15px;font-weight:500;color:#154E9A}
+  .tr-tile.red b{color:#B42318}
+  .tr-btns{display:flex;gap:8px;margin-bottom:12px}
+  .tr-add{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:0;border-radius:999px;background:#EAF3FD;color:#154E9A;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+  .tr-box{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:12px;margin-bottom:12px}
+  .tr-sechead{margin-bottom:8px}
+  .tr-sechead b{font-size:15px;font-weight:500;color:#154E9A}
+  .tr-form label{display:block;font-size:12px;color:#5B6B7F;margin:8px 0 4px}
+  .tr-in{width:100%;font-size:16px;padding:10px 12px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;font-family:inherit}
+  .tr-in[readonly]{background:#EAF3FD;color:#154E9A;font-weight:500}
+  .tr-part{display:grid;grid-template-columns:1fr 90px 36px;gap:6px;margin-bottom:6px}
+  .tr-rm{border:0;border-radius:10px;background:#FBE9E7;color:#B42318;font-size:18px;cursor:pointer}
+  .tr-link{border:0;background:none;color:#1F6FD1;font-size:13px;cursor:pointer;padding:6px 0}
+  .tr-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+  .tr-b{padding:11px;border:0;border-radius:10px;font-size:15px;font-weight:500;cursor:pointer;color:#fff}
+  .tr-b.save{background:#1F6FD1}
+  .tr-b.cancel{background:#EAF3FD;color:#154E9A}
+  .tr-b:disabled{opacity:.6}
+  .tr-err{font-size:13px;color:#B42318;min-height:16px;margin-top:6px}
+  .tr-rec{border-top:.5px solid #C9DBF3;padding:9px 0;font-size:14px}
+  .tr-rec-t small{display:block;font-size:12px;color:#5B6B7F;margin-top:2px}
+  .tr-rec-c{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;text-align:center}
+  .tr-cell small{display:block;font-size:11px;color:#5B6B7F}
+  .tr-cell b{font-size:13px;font-weight:500;color:#154E9A}
+  .tr-muted{font-size:13px;color:#5B6B7F;padding:6px 0}
+</style>
+
+<div id="trSheet" class="tr-sheet">
+  <div class="tr-head">
+    <b>Tractor</b>
+    <button id="trX" class="tr-x" type="button">×</button>
+  </div>
+
+  <div class="tr-body">
+    <div id="trPage">
+      <div class="tr-rate">
+        <span>Default diesel rate ₹</span>
+        <input id="trRate" class="tr-rate-in" type="number" inputmode="decimal" step="any">
+        <span>/ litre</span>
+      </div>
+
+      <div class="tr-tiles">
+        <div class="tr-tile"><small>Diesel</small><b id="trTDsl">₹ 0</b></div>
+        <div class="tr-tile"><small>Service</small><b id="trTSvc">₹ 0</b></div>
+        <div class="tr-tile red"><small>Total</small><b id="trTTot">₹ 0</b></div>
+      </div>
+
+      <div class="tr-btns">
+        <button id="trAddD" class="tr-add" type="button">+ Diesel</button>
+        <button id="trAddS" class="tr-add" type="button">+ Service</button>
+      </div>
+
+      <div class="tr-box">
+        <div class="tr-sechead"><b>Recent (last 8)</b></div>
+        <div id="trRecent"></div>
+      </div>
+    </div>
+
+    <div id="trFormD" class="tr-box" hidden>
+      <div class="tr-sechead"><b>Diesel</b></div>
+      <div class="tr-form">
+        <label for="trDAmt">Amount (₹)</label>
+        <input id="trDAmt" class="tr-in" type="number" inputmode="decimal" step="any" placeholder="0">
+        <label for="trDRate">Rate (₹ per litre)</label>
+        <input id="trDRate" class="tr-in" type="number" inputmode="decimal" step="any">
+        <label for="trDLit">Litres (auto)</label>
+        <input id="trDLit" class="tr-in" readonly value="0">
+        <div class="tr-row">
+          <button id="trDCancel" class="tr-b cancel" type="button">Cancel</button>
+          <button id="trDSave" class="tr-b save" type="button">Save</button>
+        </div>
+        <div id="trDErr" class="tr-err"></div>
+      </div>
+    </div>
+
+    <div id="trFormS" class="tr-box" hidden>
+      <div class="tr-sechead"><b>Service</b></div>
+      <div class="tr-form">
+        <label>Parts</label>
+        <div id="trParts"></div>
+        <button id="trAddPart" class="tr-link" type="button">+ Add part</button>
+        <label for="trSLab">Labour (₹)</label>
+        <input id="trSLab" class="tr-in" type="number" inputmode="decimal" placeholder="0">
+        <label for="trSTot">Total (auto)</label>
+        <input id="trSTot" class="tr-in" readonly value="0">
+        <div class="tr-row">
+          <button id="trSCancel" class="tr-b cancel" type="button">Cancel</button>
+          <button id="trSSave" class="tr-b save" type="button">Save</button>
+        </div>
+        <div id="trSErr" class="tr-err"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var st = { rate: 0, dieselTotal: 0, serviceTotal: 0, total: 0, recent: [] };
+  var fromPlus = false;
+
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rs(n) { return '₹ ' + Number(n || 0).toLocaleString('en-IN'); }
+  function errText(e) { return String(e && e.message ? e.message : e); }
+
+  function hideForms() { $('trFormD').hidden = true; $('trFormS').hidden = true; }
+  function leaveForm() { hideForms(); $('trSheet').classList.remove('trOnlyForm'); }
+  function openForm(which) {
+    hideForms();
+    $(which === 'D' ? 'trFormD' : 'trFormS').hidden = false;
+    $('trSheet').classList.add('trOnlyForm');
+  }
+  function setBusy(on) { $('trDSave').disabled = on; $('trSSave').disabled = on; }
+
+  function renderTiles() {
+    $('trTDsl').textContent = rs(st.dieselTotal);
+    $('trTSvc').textContent = rs(st.serviceTotal);
+    $('trTTot').textContent = rs(st.total);
+  }
+
+  function cell(label, val) {
+    return '<div class="tr-cell"><small>' + label + '</small><b>' + val + '</b></div>';
+  }
+
+  // पिछली 8 एंट्री: हर एक में डीजल, सर्विस और टोटल
+  function renderRecent() {
+    var list = st.recent || [];
+    $('trRecent').innerHTML = list.length ? list.map(function (e) {
+      var isD = e.type === 'Diesel';
+      var sub = isD
+        ? esc(e.litres) + ' L × ₹' + esc(e.rate)
+        : (e.parts ? esc(e.parts) + ' · ' : '') + 'Labour ' + rs(e.labour);
+      return '<div class="tr-rec"><div class="tr-rec-t">' + esc(e.time) + '<small>' + sub + '</small></div>' +
+        '<div class="tr-rec-c">' +
+          cell('Diesel', isD ? rs(e.total) : '—') +
+          cell('Service', isD ? '—' : rs(e.total)) +
+          cell('Total', rs(e.total)) +
+        '</div></div>';
+    }).join('') : '<div class="tr-muted">No entries this season</div>';
+  }
+
+  function calcD() {
+    var a = parseFloat($('trDAmt').value) || 0;
+    var r = parseFloat($('trDRate').value) || 0;
+    $('trDLit').value = r > 0 ? String(Math.round((a / r) * 100) / 100) : '0';
+  }
+
+  function render(s) {
+    st = s;
+    renderTiles();
+    renderRecent();
+    var pr = $('trRate');
+    if (document.activeElement !== pr) pr.value = st.rate || '';
+    if (!$('trFormD').hidden && !$('trDRate').value && st.rate) {
+      $('trDRate').value = st.rate;
+      calcD();
+    }
+  }
+
+  function load() {
+    if (!hasRun()) return;
+    google.script.run.withSuccessHandler(render).getTractorState();
+  }
+
+  function openDieselForm(plus) {
+    fromPlus = !!plus;
+    $('trDAmt').value = '';
+    $('trDRate').value = st.rate || '';
+    $('trDErr').textContent = '';
+    calcD();
+    openForm('D');
+    setTimeout(function () { $('trDAmt').focus(); }, 100);
+  }
+
+  // सर्विस फ़ॉर्म: पार्ट्स की लाइनें
+  function partRow() {
+    var row = document.createElement('div');
+    row.className = 'tr-part';
+    var n = document.createElement('input');
+    n.className = 'tr-in'; n.placeholder = 'Part name';
+    var p = document.createElement('input');
+    p.className = 'tr-in'; p.type = 'number'; p.inputMode = 'decimal'; p.placeholder = '₹';
+    var x = document.createElement('button');
+    x.type = 'button'; x.className = 'tr-rm'; x.textContent = '×';
+    row.appendChild(n);
+    row.appendChild(p);
+    row.appendChild(x);
+    return row;
+  }
+
+  function calcS() {
+    var sum = 0;
+    Array.prototype.forEach.call($('trParts').querySelectorAll('.tr-part'), function (row) {
+      sum += parseFloat(row.children[1].value) || 0;
+    });
+    var lab = parseFloat($('trSLab').value) || 0;
+    $('trSTot').value = String(Math.round(sum + lab));
+  }
+
+  function openServiceForm(plus) {
+    fromPlus = !!plus;
+    $('trSLab').value = '';
+    $('trSErr').textContent = '';
+    $('trParts').innerHTML = '';
+    $('trParts').appendChild(partRow());
+    calcS();
+    openForm('S');
+  }
+
+  function cancelForm() {
+    if (fromPlus) window.closeTractor();
+    else leaveForm();
+  }
+
+  function finishSave() {
+    window.closeTractor();
+    if (window.refreshHome) window.refreshHome();
+  }
+
+  $('trDAmt').addEventListener('input', calcD);
+  $('trDRate').addEventListener('input', calcD);
+
+  $('trSLab').addEventListener('input', calcS);
+  $('trParts').addEventListener('input', calcS);
+  $('trParts').addEventListener('click', function (e) {
+    if (!e.target.classList.contains('tr-rm')) return;
+    var rows = $('trParts').querySelectorAll('.tr-part');
+    if (rows.length > 1) {
+      e.target.parentNode.parentNode.removeChild(e.target.parentNode);
+    } else {
+      rows[0].children[0].value = '';
+      rows[0].children[1].value = '';
+    }
+    calcS();
+  });
+  $('trAddPart').addEventListener('click', function () {
+    $('trParts').appendChild(partRow());
+  });
+
+  $('trAddD').addEventListener('click', function () { openDieselForm(false); });
+  $('trAddS').addEventListener('click', function () { openServiceForm(false); });
+
+  $('trDCancel').addEventListener('click', cancelForm);
+  $('trSCancel').addEventListener('click', cancelForm);
+
+  // पेज का डिफ़ॉल्ट रेट बदलने पर अगली एंट्री में वही आएगा
+  $('trRate').addEventListener('change', function () {
+    var r = parseFloat(this.value);
+    if (!(r > 0) || !hasRun()) return;
+    google.script.run
+      .withSuccessHandler(function (res) { st.rate = res.rate; })
+      .withFailureHandler(function (e) { alert(errText(e)); })
+      .setTractorRate(r);
+  });
+
+  // डीजल सेव
+  $('trDSave').addEventListener('click', function () {
+    $('trDErr').textContent = '';
+    var amount = parseFloat($('trDAmt').value) || 0;
+    var rate = parseFloat($('trDRate').value) || 0;
+    if (!(amount > 0)) { $('trDErr').textContent = 'Rupaye sahi se daalein'; return; }
+    if (!(rate > 0)) { $('trDErr').textContent = 'Rate sahi se daalein'; return; }
+    if (!hasRun()) { $('trDErr').textContent = 'Sheet se connect nahi hai'; return; }
+    setBusy(true);
+    google.script.run
+      .withSuccessHandler(function () { setBusy(false); finishSave(); })
+      .withFailureHandler(function (e) { setBusy(false); $('trDErr').textContent = errText(e); })
+      .addTractorDiesel({ amount: amount, rate: rate });
+  });
+
+  // सर्विस सेव
+  $('trSSave').addEventListener('click', function () {
+    $('trSErr').textContent = '';
+    var parts = Array.prototype.map.call($('trParts').querySelectorAll('.tr-part'), function (row) {
+      return { name: row.children[0].value.trim(), price: parseFloat(row.children[1].value) || 0 };
+    }).filter(function (x) { return x.name !== '' || x.price > 0; });
+    var labour = parseFloat($('trSLab').value) || 0;
+    var total = parts.reduce(function (s, x) { return s + x.price; }, 0) + labour;
+    if (!(total > 0)) { $('trSErr').textContent = 'Parts ya labour ki rakam daalein'; return; }
+    if (!hasRun()) { $('trSErr').textContent = 'Sheet se connect nahi hai'; return; }
+    setBusy(true);
+    google.script.run
+      .withSuccessHandler(function () { setBusy(false); finishSave(); })
+      .withFailureHandler(function (e) { setBusy(false); $('trSErr').textContent = errText(e); })
+      .addTractorService({ parts: parts, labour: labour });
+  });
+
+  // प्लस से खुलने पर सीधा डीजल फ़ॉर्म, कार्ड से सिर्फ़ पेज
+  window.openTractor = function (mode) {
+    $('trSheet').classList.add('trOpen');
+    if (mode === 'diesel') openDieselForm(true);
+    else leaveForm();
+    load();
+  };
+
+  window.closeTractor = function () {
+    $('trSheet').classList.remove('trOpen');
+    fromPlus = false;
+    leaveForm();
+  };
+
+  window.loadTractor = load;
+
+  $('trX').addEventListener('click', function () { window.closeTractor(); });
+})();
+
+(function () {
+  var sheet = document.getElementById('trSheet');
+  if (!sheet) return;
+  var pad = document.createElement('div');
+  pad.style.height = '84px';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:.5px solid #C9DBF3;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5';
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '← Back';
+  b.style.cssText = 'width:100%;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#EAF3FD;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer';
+  b.addEventListener('click', function () { window.closeTractor(); });
+  bar.appendChild(b);
+  sheet.appendChild(pad);
+  sheet.appendChild(bar);
+})();
+</script>

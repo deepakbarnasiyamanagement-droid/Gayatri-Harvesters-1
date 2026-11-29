@@ -1,0 +1,119 @@
+<style>
+  .em-sheet{position:fixed;inset:0;background:#F5F9FE;z-index:63;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .em-sheet.emOpen{display:block}
+  .em-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .em-head b{font-size:19px;font-weight:500}
+  .em-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .em-body{padding:14px}
+  .em-box{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:14px;margin-bottom:12px}
+  .em-box h4{margin:0 0 8px;font-size:14px;color:#154E9A;font-weight:500}
+  .em-lbl{display:block;font-size:12px;color:#5B6B7F;margin:10px 0 4px}
+  .em-in{width:100%;font-size:16px;padding:10px 12px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;font-family:inherit}
+  .em-btn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#1F6FD1;color:#fff;font-size:16px;font-weight:500;cursor:pointer}
+  .em-sum{font-size:13px;color:#154E9A;margin:10px 0 4px;font-weight:500}
+  .em-h{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:.5px solid #C9DBF3;font-size:14px}
+  .em-h small{display:block;font-size:12px;color:#5B6B7F;margin-top:2px}
+  .em-h b{font-weight:500;white-space:nowrap}
+  .em-err{color:#B42318;font-size:13px;margin-top:8px;min-height:16px}
+</style>
+
+<div id="emSheet" class="em-sheet">
+  <div class="em-head">
+    <b>EMI &amp; Others</b>
+    <button id="emX" class="em-x" type="button">×</button>
+  </div>
+
+  <div class="em-body">
+    <div class="em-box">
+         <h4>EMI / Other Payment</h4>
+      <form id="emForm">
+        <label class="em-lbl" for="emAmt">Amount (₹)</label>
+        <input id="emAmt" class="em-in" inputmode="decimal" autocomplete="off" required>
+
+        <label class="em-lbl" for="emNote">Note (optional, e.g. 6-month EMI, electricity)</label>
+        <input id="emNote" class="em-in" autocomplete="off">
+
+        <button class="em-btn" type="submit">Save</button>
+        <div id="emErr" class="em-err"></div>
+      </form>
+    </div>
+
+    <div class="em-box">
+     
+      <div class="em-sum" id="emSum"></div>
+      <div id="emHist"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rs(n) { return '₹ ' + Number(n || 0).toLocaleString('en-IN'); }
+  function showErr(e) { $('emErr').textContent = String(e && e.message ? e.message : e); }
+
+  function render(d) {
+    $('emSum').textContent = 'Total: ' + rs(d.total);
+    $('emHist').innerHTML = d.entries.length ? d.entries.map(function (e) {
+      return '<div class="em-h"><span>' + esc(e.time) + '<small>' + esc(e.note || '-') + '</small></span><b>' + rs(e.amount) + '</b></div>';
+    }).join('') : '<small>No entries yet</small>';
+  }
+
+  function load() {
+    if (!hasRun()) return;
+    google.script.run.withSuccessHandler(render).withFailureHandler(showErr).getEmiData();
+  }
+
+  window.openEmi = function (focus) {
+    $('emSheet').classList.add('emOpen');
+    load();
+    if (focus) setTimeout(function () { $('emAmt').focus(); }, 150);
+  };
+  window.closeEmi = function () {
+    $('emSheet').classList.remove('emOpen');
+  };
+  window.loadEmi = load;
+
+  $('emX').addEventListener('click', closeEmi);
+  $('emAmt').addEventListener('input', function () {
+    this.value = this.value.replace(/[^0-9.]/g, '');
+  });
+
+  $('emForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('emErr').textContent = '';
+    if (!hasRun()) { showErr('Sheet se connect nahi hai'); return; }
+    var amt = parseFloat($('emAmt').value);
+    var note = $('emNote').value;
+    google.script.run
+      .withSuccessHandler(function (d) {
+        render(d);
+        $('emAmt').value = '';
+        $('emNote').value = '';
+        if (window.refreshHome) window.refreshHome();
+        window.closeEmi();
+      })
+      .withFailureHandler(showErr)
+      .addEmi(amt, note);
+  });
+})();
+
+(function () {
+  var sheet = document.getElementById('emSheet');
+  if (!sheet) return;
+  var pad = document.createElement('div');
+  pad.style.height = '84px';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:.5px solid #C9DBF3;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5';
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '← Back';
+  b.style.cssText = 'width:100%;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#EAF3FD;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer';
+  b.addEventListener('click', function () { window.closeEmi(); });
+  bar.appendChild(b);
+  sheet.appendChild(pad);
+  sheet.appendChild(bar);
+})();
+</script>

@@ -1,0 +1,161 @@
+<style>
+  .sheet{position:fixed;inset:0;background:#F5F9FE;z-index:50;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .sheet.open{display:block}
+  .sh-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .sh-head b{font-size:19px;font-weight:500}
+  .sh-close{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .sh-body{padding:14px 14px 96px}
+  .box{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:14px;margin-bottom:12px}
+  .box h4{margin:0 0 8px;font-size:14px;color:#154E9A;font-weight:500}
+  .dl-label{display:block;font-size:12px;color:#5B6B7F;margin:10px 0 4px}
+  .dl-input{width:100%;font-size:16px;padding:10px 12px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;font-family:inherit}
+  .dl-input[readonly]{background:#EAF3FD;color:#154E9A;font-weight:500}
+  .addbtn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px 9px 9px;border:0;border-radius:999px;background:#EAF3FD;color:#154E9A;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:12px}
+  .addbtn .ic{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#5BA3F0,#1F6FD1);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(31,111,209,.35)}
+  .btn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#1F6FD1;color:#fff;font-size:16px;font-weight:500;cursor:pointer}
+  .h-row{display:flex;justify-content:space-between;padding:10px 0;border-top:.5px solid #C9DBF3;font-size:14px}
+  .h-row small{display:block;font-size:12px;color:#5B6B7F}
+  .h-row b{font-weight:500}
+  .err{color:#B42318;font-size:13px;margin-top:8px;min-height:16px}
+  .muted{font-size:13px;color:#5B6B7F}
+</style>
+
+<div id="dieselSheet" class="sheet">
+  <div class="sh-head">
+    <b>Diesel</b>
+    <button id="dClose" class="sh-close" type="button">×</button>
+  </div>
+
+  <div class="sh-body">
+    <div id="dAddWrap">
+      <button id="dAddBtn" class="addbtn" type="button">
+        <span class="ic"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg></span>
+        Add diesel
+      </button>
+    </div>
+
+    <div id="dFormBox" class="box" style="display:none">
+      <h4>New entry</h4>
+      <form id="dForm">
+        <label class="dl-label" for="dRate">Rate (₹ per litre)</label>
+        <input id="dRate" class="dl-input" type="number" inputmode="decimal" required>
+        <label class="dl-label" for="dAmt">Amount (₹)</label>
+        <input id="dAmt" class="dl-input" type="number" inputmode="decimal" placeholder="0" required>
+        <label class="dl-label" for="dLtr">Litres (auto)</label>
+        <input id="dLtr" class="dl-input" readonly placeholder="0.00">
+        <button class="btn" type="submit">Save</button>
+        <div id="dErr" class="err"></div>
+      </form>
+    </div>
+
+    <div id="dHistBox" class="box">
+      <h4>History</h4>
+      <div id="dHist"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var formOpen = false;
+
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function errText(e) { return String(e && e.message ? e.message : e); }
+  function showErr(e) { $('dErr').textContent = errText(e); }
+
+  function data() {
+    return (window.APP && window.APP.diesel) || { rate: 101, entries: [], total: 0 };
+  }
+
+  function updateLitres() {
+    var amt = parseFloat($('dAmt').value) || 0;
+    var rate = parseFloat($('dRate').value) || 0;
+    $('dLtr').value = rate ? (amt / rate).toFixed(2) : '';
+  }
+
+  // फ़ॉर्म खुलने पर सिर्फ़ फ़ॉर्म दिखता है; बंद होने पर हिस्ट्री और "Add" बटन
+  function setFormOpen(on) {
+    formOpen = on;
+    $('dFormBox').style.display = on ? 'block' : 'none';
+    $('dAddWrap').style.display = on ? 'none' : 'block';
+    $('dHistBox').style.display = on ? 'none' : 'block';
+  }
+
+  window.renderDiesel = function () {
+    var s = data();
+    if (!formOpen) $('dRate').value = s.rate;
+    updateLitres();
+    $('dHist').innerHTML = s.entries.length
+      ? s.entries.map(function (e) {
+          return '<div class="h-row"><span>' + e.time + '<small>' + e.litres + ' L @ ₹' + e.rate + '</small></span><b>₹ ' + Number(e.amount).toLocaleString('en-IN') + '</b></div>';
+        }).join('')
+      : '<div class="muted">No entries yet</div>';
+  };
+
+  function openForm() {
+    setFormOpen(true);
+    $('dErr').textContent = '';
+    $('dRate').value = data().rate;
+    updateLitres();
+    setTimeout(function () { $('dAmt').focus(); }, 100);
+  }
+
+  // showForm = true होने पर फ़ॉर्म खुलता है। सादा खोलने पर सिर्फ़ हिस्ट्री।
+  window.openDiesel = function (showForm) {
+    $('dieselSheet').classList.add('open');
+    setFormOpen(false);
+    window.renderDiesel();
+    if (showForm) openForm();
+  };
+
+  window.closeDiesel = function () {
+    $('dieselSheet').classList.remove('open');
+    setFormOpen(false);
+  };
+
+  $('dClose').addEventListener('click', function () { window.closeDiesel(); });
+  $('dAddBtn').addEventListener('click', openForm);
+  $('dAmt').addEventListener('input', updateLitres);
+  $('dRate').addEventListener('input', updateLitres);
+
+  // सेव दबते ही एंट्री तुरंत दिखती है और पेज बाहर आ जाता है
+  $('dForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    $('dErr').textContent = '';
+    var amount = parseFloat($('dAmt').value);
+    var rate = parseFloat($('dRate').value);
+    if (!(amount > 0)) { showErr('Enter a valid amount'); return; }
+    if (!(rate > 0)) { showErr('Enter a valid rate'); return; }
+    if (!hasRun()) { showErr('Not connected to the sheet'); return; }
+    google.script.run
+      .withSuccessHandler(function (s) {
+        if (window.APP) window.APP.diesel = s;
+        $('dAmt').value = '';
+        $('dLtr').value = '';
+        window.closeDiesel();
+        window.renderDiesel();
+        window.refreshAll();
+      })
+      .withFailureHandler(showErr)
+      .addDieselEntry(amount, rate);
+  });
+})();
+
+(function () {
+  var sheet = document.getElementById('dieselSheet');
+  if (!sheet) return;
+  var pad = document.createElement('div');
+  pad.style.height = '84px';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:.5px solid #C9DBF3;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5';
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '← Back';
+  b.style.cssText = 'width:100%;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#EAF3FD;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer';
+  b.addEventListener('click', function () { window.closeDiesel(); });
+  bar.appendChild(b);
+  sheet.appendChild(pad);
+  sheet.appendChild(bar);
+})();
+</script>

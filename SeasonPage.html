@@ -1,0 +1,156 @@
+<style>
+  .sn-sheet{position:fixed;inset:0;background:#F5F9FE;z-index:65;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .sn-sheet.snOpen{display:block}
+  .sn-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .sn-head b{font-size:19px;font-weight:500}
+  .sn-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .sn-body{padding:14px}
+  .sn-status{display:inline-block;font-size:12px;padding:4px 10px;border-radius:999px;background:#fff;color:#5B6B7F;border:.5px solid #C9DBF3;margin-bottom:12px}
+  .sn-status.live{background:#1F6FD1;color:#fff;border-color:#1F6FD1}
+  .sn-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .sn-tile{background:#fff;border:.5px solid #C9DBF3;border-radius:12px;padding:12px;text-align:center}
+  .sn-tile small{display:block;font-size:12px;color:#5B6B7F;margin-bottom:4px}
+  .sn-tile b{font-size:18px;font-weight:500;color:#154E9A}
+  .sn-tile.red b{color:#B42318}
+  .sn-tile.green b{color:#2E7D32}
+  .sn-pl{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:12px 14px;margin-bottom:12px;display:flex;justify-content:space-between;font-size:16px}
+  .sn-pl b{font-weight:500;color:#154E9A}
+  .sn-pl.loss b{color:#B42318}
+  .sn-in{width:100%;font-size:16px;padding:10px 12px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;font-family:inherit;margin-bottom:10px}
+  .sn-sec{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .sn-sec h4{margin:0 0 6px;font-size:14px;color:#154E9A;font-weight:500}
+  .sn-h{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:.5px solid #C9DBF3;font-size:14px}
+  .sn-h small{display:block;font-size:12px;color:#5B6B7F;margin-top:2px}
+  .sn-h b{font-weight:500;white-space:nowrap}
+  .sn-empty{font-size:13px;color:#5B6B7F}
+</style>
+
+<div id="snSheet" class="sn-sheet">
+  <div class="sn-head">
+    <b id="snTitle">Season</b>
+    <button id="snX" class="sn-x" type="button">×</button>
+  </div>
+
+  <div class="sn-body">
+    <span id="snStatus" class="sn-status"></span>
+
+    <div class="sn-tiles">
+      <div class="sn-tile green"><small>Income received</small><b id="snIncome">₹ 0</b></div>
+      <div class="sn-tile red"><small>Outstanding credit</small><b id="snOut">₹ 0</b></div>
+      <div class="sn-tile"><small>Bills total</small><b id="snBills">₹ 0</b></div>
+      <div class="sn-tile red"><small>Total expenses</small><b id="snExp">₹ 0</b></div>
+    </div>
+
+    <div class="sn-pl" id="snPlRow"><span>Profit / Loss</span><b id="snPl">₹ 0</b></div>
+
+    <input id="snSearch" class="sn-in" type="search" placeholder="Search: part, customer, mobile, village, EST no" autocomplete="off">
+    <div id="snList"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var data = null;
+  var current = null;
+
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rs(n) { return '₹ ' + Number(n || 0).toLocaleString('en-IN'); }
+
+  function row(title, sub, amt) {
+    return '<div class="sn-h"><span>' + esc(title) + '<small>' + esc(sub) + '</small></span><b>' + amt + '</b></div>';
+  }
+
+  function section(title, rows) {
+    return '<div class="sn-sec"><h4>' + title + ' (' + rows.length + ')</h4>' +
+      (rows.length ? rows.join('') : '<div class="sn-empty">Nothing here</div>') + '</div>';
+  }
+
+  function fill(d) {
+    $('snStatus').textContent = d.live ? 'Live season' : 'Closed season · read only';
+    $('snStatus').classList.toggle('live', !!d.live);
+    $('snIncome').textContent = rs(d.income);
+    $('snOut').textContent = rs(d.outstanding);
+    $('snBills').textContent = rs(d.billTotal);
+    $('snExp').textContent = rs(d.expenses);
+    $('snPl').textContent = (d.profit < 0 ? '- ' : '') + rs(Math.abs(d.profit));
+    $('snPlRow').classList.toggle('loss', d.profit < 0);
+  }
+
+  function draw() {
+    if (!data) { $('snList').innerHTML = '<div class="sn-empty">Loading...</div>'; return; }
+    var q = $('snSearch').value.trim().toLowerCase();
+    function hit(t) { return !q || t.toLowerCase().indexOf(q) > -1; }
+
+    var bills = data.bills.filter(function (b) {
+      return hit([b.no, b.customer, b.mobile, b.village, b.season].join(' '));
+    }).map(function (b) {
+      return row(b.customer + ' · ' + b.no, b.time + ' · ' + b.bigha + ' bigha · Credit ' + rs(b.credit), rs(b.total));
+    });
+
+    var diesel = data.diesel.filter(function (d) {
+      return hit([d.name, d.time].join(' '));
+    }).map(function (d) {
+      return row(d.name, d.time + ' · ' + d.litres + ' L @ ₹' + d.rate, rs(d.amount));
+    });
+
+    var service = data.service.filter(function (s) {
+      return hit([s.parts, s.by, s.time].join(' '));
+    }).map(function (s) {
+      return row(s.parts, s.time + ' · Labor ' + rs(s.labor) + ' · By ' + s.by, rs(s.total));
+    });
+
+    var emi = data.emi.filter(function (e) {
+      return hit([e.note, e.time].join(' '));
+    }).map(function (e) {
+      return row(e.note || 'EMI / Other', e.time, rs(e.amount));
+    });
+
+    var credit = data.credit.filter(function (c) {
+      return hit([c.customer, c.id, c.type].join(' '));
+    }).map(function (c) {
+      return row(c.customer, c.time + ' · ' + c.type + ' · Balance after ' + rs(c.after), rs(c.amount));
+    });
+
+    $('snList').innerHTML =
+      section('Bills', bills) +
+      section('Diesel', diesel) +
+      section('Service', service) +
+      section('EMI & Others', emi) +
+      section('Credit received', credit);
+  }
+
+  function load() {
+    data = null;
+    draw();
+    if (!hasRun()) return;
+    var label = current;
+    google.script.run
+      .withSuccessHandler(function (d) {
+        if (d.label !== current || label !== current) return;
+        data = d;
+        fill(d);
+        draw();
+      })
+      .withFailureHandler(function (e) {
+        $('snList').innerHTML = '<div class="sn-empty">' + esc(e && e.message ? e.message : e) + '</div>';
+      })
+      .getSeasonView(label);
+  }
+
+  window.openSeason = function (label) {
+    current = label;
+    $('snTitle').textContent = label;
+    $('snSearch').value = '';
+    $('snSheet').classList.add('snOpen');
+    load();
+  };
+  window.closeSeason = function () {
+    $('snSheet').classList.remove('snOpen');
+  };
+
+  $('snX').addEventListener('click', function () { window.closeSeason(); });
+  $('snSearch').addEventListener('input', draw);
+})();
+</script>

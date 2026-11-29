@@ -1,0 +1,326 @@
+<style>
+  .cr-sheet{position:fixed;inset:0;background:#F5F9FE;z-index:65;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .cr-sheet.crOpen{display:block}
+  .cr-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .cr-head b{font-size:19px;font-weight:500}
+  .cr-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .cr-body{padding:14px 14px 96px}
+  .cr-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .cr-tile{background:#fff;border:.5px solid #C9DBF3;border-radius:12px;padding:10px;text-align:center}
+  .cr-tile small{display:block;font-size:11px;color:#5B6B7F;margin-bottom:4px}
+  .cr-tile b{font-size:15px;font-weight:500;color:#154E9A}
+  .cr-tile.red b{color:#B42318}
+  .cr-in{width:100%;font-size:16px;padding:10px 12px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;font-family:inherit}
+  .cr-msg{font-size:13px;color:#154E9A;min-height:18px;margin:8px 0}
+  .cr-sec{display:flex;justify-content:space-between;align-items:center;background:#EAF3FD;color:#154E9A;border-radius:10px;padding:10px 12px;margin:12px 0 8px;font-size:14px;font-weight:500;cursor:pointer}
+  .cr-sec span{font-size:12px;font-weight:400}
+  .cr-card{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:12px;margin-bottom:10px}
+  .cr-tag{font-size:12px;font-weight:500;color:#154E9A}
+  .cr-name{font-size:16px;font-weight:500;margin-top:2px}
+  .cr-sub{font-size:12px;color:#5B6B7F;margin-top:2px}
+  .cr-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  .cr-b{padding:9px 4px;border:0;border-radius:10px;font-size:12px;font-weight:500;cursor:pointer;color:#fff;white-space:nowrap}
+  .cr-b.green{background:#2E7D32}
+  .cr-b.blue{background:#1F6FD1}
+  .cr-b.wa{background:#25D366}
+  .cr-b.grey{background:#EAF3FD;color:#154E9A}
+  .cr-panel{margin-top:10px;border-top:.5px solid #C9DBF3;padding-top:10px}
+  .cr-panel label{display:block;font-size:12px;color:#5B6B7F;margin:8px 0 4px}
+  .cr-panel .cr-in{padding:9px 10px;font-size:15px}
+  .cr-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .cr-info{font-size:13px;color:#154E9A;margin-top:8px}
+  .cr-err{font-size:13px;color:#B42318;margin-top:6px;min-height:16px}
+  .cr-empty{text-align:center;color:#5B6B7F;padding:24px 0;font-size:14px}
+</style>
+
+<div id="crSheet" class="cr-sheet">
+  <div class="cr-head">
+    <b>Credit</b>
+    <button id="crX" class="cr-x" type="button">×</button>
+  </div>
+
+  <div class="cr-body">
+    <div class="cr-tiles">
+      <div class="cr-tile"><small>Outstanding</small><b id="crOut">₹ 0</b></div>
+      <div class="cr-tile red"><small>Due now</small><b id="crDueAmt">₹ 0</b></div>
+      <div class="cr-tile"><small>Due count</small><b id="crDueCnt">0</b></div>
+    </div>
+
+    <input id="crSearch" class="cr-in" type="search" placeholder="Search name, mobile, village, EST no" autocomplete="off">
+    <div id="crMsg" class="cr-msg"></div>
+    <div id="crList"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var st = { openMonths: {} };
+
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function errText(e) { return String(e && e.message ? e.message : e); }
+  function rs(n) { return '₹ ' + Number(n || 0).toLocaleString('en-IN'); }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function data() {
+    return (window.APP && window.APP.credits) ||
+      { today: '', items: [], outstanding: 0, dueAmount: 0, dueToday: 0 };
+  }
+
+  function fmtDate(s) { var p = String(s).split('-'); return p[2] + ' ' + MON[+p[1] - 1] + ' ' + p[0]; }
+  function addDays(n) {
+    var t = new Date(); t.setDate(t.getDate() + n);
+    return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+  }
+  function dayDiff(a, b) {
+    var A = a.split('-'), B = b.split('-');
+    return Math.round((Date.UTC(+A[0], +A[1] - 1, +A[2]) - Date.UTC(+B[0], +B[1] - 1, +B[2])) / 86400000);
+  }
+
+  // नाम के बाद स्पेस और "Ji" (J बड़ा, i छोटा)
+  function dispName(n) {
+    var s = String(n || '').trim().replace(/\s+(जी|ji|JI|Ji|jI)$/, '').trim();
+    return s ? s + ' Ji' : '';
+  }
+
+  function toast(m) { $('crMsg').textContent = m || ''; }
+  function num(el) { return parseFloat(el.value) || 0; }
+  function filterNum(el) { el.value = el.value.replace(/[^0-9.]/g, ''); }
+  function filterDigits(el) { el.value = el.value.replace(/[^0-9]/g, ''); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function add(p) {
+    for (var i = 1; i < arguments.length; i++) p.appendChild(arguments[i]);
+    return p;
+  }
+  function btn(text, cls) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    return b;
+  }
+  function inp(ph) {
+    var i = el('input', 'cr-in');
+    i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.placeholder = ph;
+    return i;
+  }
+
+  // किसी भी काम (receive, next date, delete) के बाद: सर्वर का उधारी डेटा तुरंत, फिर पूरा ताज़ा
+  function run(fn, args, okMsg) {
+    if (!hasRun()) { toast('Not connected to sheet'); return; }
+    var runner = google.script.run
+      .withSuccessHandler(function (r) {
+        if (!r || !r.ok) { toast(r && r.msg ? r.msg : 'Could not save'); return; }
+        if (window.APP && r.data) window.APP.credits = r.data;
+        toast(r.msg || okMsg);
+        window.renderCredit();
+        window.refreshAll();
+      })
+      .withFailureHandler(function (e) { toast(errText(e)); });
+    runner[fn].apply(runner, args);
+  }
+
+  // WhatsApp मैसेज: नमस्ते + नाम जी, शेष राशि, ड्यू डेट (आज / आगे / बीत चुकी), धन्यवाद
+  function sendReminder(it) {
+    var today = data().today;
+    var m = String(it.mobile || '').replace(/\D/g, '').slice(-10);
+    var name = String(it.customer || '').trim().replace(/\s+(जी|ji|JI|Ji|jI)$/, '').trim() + ' जी';
+    var amt = '₹' + Number(it.balance || 0).toLocaleString('en-IN');
+    var line, closing;
+    if (it.due === today) {
+      line = 'आपकी शेष राशि ' + amt + ' है, जिसकी ड्यू डेट आज है।';
+      closing = 'कृपया भुगतान करने की कृपा करें।';
+    } else if (it.due > today) {
+      line = 'आपकी शेष राशि ' + amt + ' है, जिसकी ड्यू डेट ' + fmtDate(it.due) + ' है।';
+      closing = 'कृपया भुगतान करने की कृपा करें।';
+    } else {
+      line = 'आपकी शेष राशि ' + amt + ' है, जिसकी ड्यू डेट ' + fmtDate(it.due) + ' थी।';
+      closing = 'कृपया जल्द भुगतान करने की कृपा करें।';
+    }
+    var text = 'नमस्ते ' + name + ',\n' + line + '\n' + closing + '\nधन्यवाद,\nगायत्री हार्वेस्टर';
+    var url = m ? 'https://wa.me/91' + m + '?text=' : 'https://wa.me/?text=';
+    window.open(url + encodeURIComponent(text), '_blank');
+  }
+
+  function openRecv(it, panel) {
+    panel.innerHTML = '';
+    panel.hidden = false;
+    var cash = inp('Cash received (₹)'), onl = inp('Online received (₹)'), days = inp('Days, e.g. 7');
+    days.inputMode = 'numeric';
+    var info = el('div', 'cr-info'), msg = el('div', 'cr-err');
+    var dWrap = el('div');
+    add(dWrap, el('label', null, 'Days for the remaining amount'), days);
+
+    function calc() {
+      var c = num(cash), o = num(onl), amt = c + o, rem = it.balance - amt;
+      dWrap.hidden = !(rem > 0 && amt > 0);
+      if (amt <= 0) info.textContent = 'Pending ' + rs(it.balance);
+      else if (rem < 0) info.textContent = 'More than pending ' + rs(it.balance);
+      else if (rem === 0) info.textContent = 'Full payment. Credit will be cleared.';
+      else {
+        var d = parseInt(days.value, 10) || 0;
+        info.textContent = 'Remaining ' + rs(rem) + (d >= 1 ? ' · next date ' + fmtDate(addDays(d)) : '');
+      }
+    }
+
+    cash.oninput = function () { filterNum(cash); calc(); };
+    onl.oninput = function () { filterNum(onl); calc(); };
+    days.oninput = function () { filterDigits(days); calc(); };
+
+    var fullC = btn('Full cash', 'cr-b grey'), fullO = btn('Full online', 'cr-b grey');
+    fullC.onclick = function () { cash.value = it.balance; onl.value = ''; calc(); };
+    fullO.onclick = function () { onl.value = it.balance; cash.value = ''; calc(); };
+
+    var ok = btn('Save', 'cr-b green'), no = btn('Cancel', 'cr-b grey');
+    no.onclick = function () { panel.hidden = true; };
+    ok.onclick = function () {
+      var c = num(cash), o = num(onl), amt = c + o, rem = it.balance - amt, d = parseInt(days.value, 10) || 0;
+      if (!(amt > 0)) { msg.textContent = 'Received amount daalein'; return; }
+      if (rem < 0) { msg.textContent = 'Pending se zyada hai'; return; }
+      if (rem > 0 && d < 1) { msg.textContent = 'Baki ke liye days daalein'; return; }
+      run('creditReceive', [it.id, c, o, d], 'Saved');
+    };
+
+    add(panel, el('label', null, 'Cash and online received'), cash, onl,
+      add(el('div', 'cr-row'), fullC, fullO), dWrap, info, msg,
+      add(el('div', 'cr-row'), no, ok));
+    calc();
+    cash.focus();
+  }
+
+  function openNext(it, panel) {
+    panel.innerHTML = '';
+    panel.hidden = false;
+    var days = inp('Days from today, e.g. 7');
+    days.inputMode = 'numeric';
+    var info = el('div', 'cr-info'), msg = el('div', 'cr-err');
+    days.oninput = function () {
+      filterDigits(days);
+      var d = parseInt(days.value, 10) || 0;
+      info.textContent = d >= 1 ? 'New due date: ' + fmtDate(addDays(d)) : '';
+    };
+    var ok = btn('Save', 'cr-b green'), no = btn('Cancel', 'cr-b grey');
+    no.onclick = function () { panel.hidden = true; };
+    ok.onclick = function () {
+      var d = parseInt(days.value, 10) || 0;
+      if (d < 1) { msg.textContent = 'Din daalein (1 ya usse zyada)'; return; }
+      run('creditNext', [it.id, d], 'Next date saved');
+    };
+    add(panel, el('label', null, 'Next payment after how many days'), days, info, msg,
+      add(el('div', 'cr-row'), no, ok));
+    days.focus();
+  }
+
+  function card(it) {
+    var dd = dayDiff(it.due, data().today);
+    var tag, color = '';
+    if (dd < 0) { tag = 'OVERDUE ' + (-dd) + ' DAY' + (dd < -1 ? 'S' : ''); color = '#c62828'; }
+    else if (dd === 0) { tag = 'DUE TODAY'; color = '#ef6c00'; }
+    else tag = 'DUE IN ' + dd + ' DAY' + (dd > 1 ? 'S' : '');
+
+    var c = el('div', 'cr-card');
+    var t = el('div', 'cr-tag', tag);
+    if (color) t.style.color = color;
+    add(c, t,
+      el('div', 'cr-name', dispName(it.customer)),
+      el('div', 'cr-sub', [it.mobile, it.village, it.est].filter(Boolean).join(' · ')),
+      el('div', 'cr-sub', 'Pending ' + rs(it.balance) + (it.original !== it.balance ? ' of ' + rs(it.original) : '') + ' · Due ' + fmtDate(it.due)));
+
+    var panel = el('div', 'cr-panel');
+    panel.hidden = true;
+    var rc = btn('Receive', 'cr-b green'), nd = btn('Next Date', 'cr-b blue');
+    var wa = btn('WhatsApp', 'cr-b wa'), dl = btn('Delete', 'cr-b grey');
+    rc.onclick = function () { openRecv(it, panel); };
+    nd.onclick = function () { openNext(it, panel); };
+    wa.onclick = function () { sendReminder(it); };
+    dl.onclick = function () {
+      if (!confirm('Delete this credit?')) return;
+      run('creditDelete', [it.id], 'Credit deleted');
+    };
+    add(c, add(el('div', 'cr-acts'), rc, nd, wa, dl), panel);
+    return c;
+  }
+
+  function section(title, list, open, key) {
+    var wrap = el('div');
+    var total = list.reduce(function (s, i) { return s + i.balance; }, 0);
+    var head = el('div', 'cr-sec');
+    add(head, el('b', null, title), el('span', null, list.length + ' · ' + rs(total)));
+    var body = el('div');
+    body.hidden = !open;
+    list.forEach(function (it) { body.appendChild(card(it)); });
+    if (key) head.onclick = function () { st.openMonths[key] = body.hidden; window.renderCredit(); };
+    add(wrap, head, body);
+    return wrap;
+  }
+
+  window.renderCredit = function () {
+    var d = data();
+    $('crOut').textContent = rs(d.outstanding);
+    $('crDueAmt').textContent = rs(d.dueAmount);
+    $('crDueCnt').textContent = d.dueToday || 0;
+
+    var q = $('crSearch').value.toLowerCase().replace(/\s+/g, ' ').trim();
+    var ws = q ? q.split(' ') : [];
+    var list = d.items.filter(function (it) {
+      var hay = [it.customer, it.mobile, it.village, it.est].join(' ').toLowerCase();
+      return ws.every(function (w) { return hay.indexOf(w) > -1; });
+    });
+
+    var box = $('crList');
+    box.innerHTML = '';
+    if (!list.length) {
+      box.appendChild(el('div', 'cr-empty', d.items.length ? 'No match.' : 'No open credits.'));
+      return;
+    }
+
+    var today = d.today, nowKey = today.substring(0, 7);
+    var due = [], groups = {}, order = [];
+    list.forEach(function (it) {
+      if (it.due <= today) { due.push(it); return; }
+      var k = it.due.substring(0, 7);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(it);
+    });
+
+    if (due.length) box.appendChild(section('Due now / overdue', due, true, null));
+    order.forEach(function (k) {
+      var p = k.split('-');
+      var open = ws.length > 0 || (st.openMonths[k] !== undefined ? st.openMonths[k] : k === nowKey);
+      box.appendChild(section(MON[+p[1] - 1] + ' ' + p[0], groups[k], open, k));
+    });
+  };
+
+  window.openCredit = function () {
+    $('crSheet').classList.add('crOpen');
+    window.renderCredit();
+  };
+  window.closeCredit = function () {
+    $('crSheet').classList.remove('crOpen');
+  };
+
+  $('crX').addEventListener('click', function () { window.closeCredit(); });
+  $('crSearch').addEventListener('input', function () { window.renderCredit(); });
+})();
+
+(function () {
+  var sheet = document.getElementById('crSheet');
+  if (!sheet) return;
+  var pad = document.createElement('div');
+  pad.style.height = '84px';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:.5px solid #C9DBF3;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5';
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '← Back';
+  b.style.cssText = 'width:100%;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#EAF3FD;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer';
+  b.addEventListener('click', function () { window.closeCredit(); });
+  bar.appendChild(b);
+  sheet.appendChild(pad);
+  sheet.appendChild(bar);
+})();
+</script>

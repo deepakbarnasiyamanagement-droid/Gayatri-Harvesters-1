@@ -1,0 +1,176 @@
+<style>
+  .ac-sheet{position:fixed;inset:0;background:#F5F9FE;z-index:64;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .ac-sheet.acOpen{display:block}
+  .ac-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .ac-head b{font-size:19px;font-weight:500}
+  .ac-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .ac-body{padding:14px 14px 96px}
+  .ac-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .ac-tile{background:#fff;border:.5px solid #C9DBF3;border-radius:12px;padding:12px;text-align:center}
+  .ac-tile small{display:block;font-size:12px;color:#5B6B7F;margin-bottom:4px}
+  .ac-tile small .ti{font-size:13px;vertical-align:-2px;margin-right:2px}
+  .ac-tile b{font-size:18px;font-weight:500;color:#154E9A}
+  .ac-tile.red b{color:#B42318}
+  .ac-tile.green b{color:#2E7D32}
+  .ac-box{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:14px;margin-bottom:12px}
+  .ac-box h4{margin:0 0 8px;font-size:14px;color:#154E9A;font-weight:500}
+  .ac-r{display:flex;justify-content:space-between;padding:9px 0;border-top:.5px solid #C9DBF3;font-size:14px}
+  .ac-r b{font-weight:500}
+  .ac-r.minus b{color:#B42318}
+  .ac-r.total{font-weight:600}
+  .ac-r.total b{color:#154E9A;font-weight:600}
+  .ac-eq{border:.5px solid #C9DBF3;border-radius:12px;overflow:hidden}
+  .ac-eq-row{display:grid;grid-template-columns:28px 1fr auto;align-items:center;padding:11px 12px;font-size:15px;border-top:.5px solid #C9DBF3;background:#fff}
+  .ac-eq-row:first-child{border-top:0}
+  .ac-eq-row .sym{font-size:18px;font-weight:600;color:#5B6B7F}
+  .ac-eq-row b{font-weight:500;text-align:right;white-space:nowrap}
+  .ac-eq-row.minus b{color:#B42318}
+  .ac-eq-row.result{background:#EAF3FD;font-size:17px;font-weight:600}
+  .ac-eq-row.result .sym{color:#154E9A}
+  .ac-eq-row.result b{color:#2E7D32;font-weight:700}
+  .ac-eq-row.result.loss b{color:#B42318}
+  .ac-note{font-size:12px;color:#5B6B7F;margin-top:8px}
+  .ac-del{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:.5px solid #C9DBF3;font-size:14px}
+  .ac-del small{display:block;font-size:12px;color:#5B6B7F;margin-top:2px}
+  .ac-del b{font-weight:500;color:#B42318;white-space:nowrap}
+  .ac-muted{font-size:13px;color:#5B6B7F}
+</style>
+
+<div id="acSheet" class="ac-sheet">
+  <div class="ac-head">
+    <b>Accounts</b>
+    <button id="acX" class="ac-x" type="button">×</button>
+  </div>
+
+  <div class="ac-body">
+    <div class="ac-tiles">
+      <div class="ac-tile green"><small>Income received</small><b id="acIncome">₹ 0</b></div>
+      <div class="ac-tile red"><small>Outstanding credit</small><b id="acOut">₹ 0</b></div>
+      <div class="ac-tile"><small>Bills total</small><b id="acBills">₹ 0</b></div>
+      <div class="ac-tile"><small><i class="ti ti-ruler-measure"></i>Total bigha</small><b id="acBigha">0 bigha</b></div>
+      <div class="ac-tile red"><small>Total expenses</small><b id="acExp">₹ 0</b></div>
+    </div>
+
+    <div class="ac-box">
+      <h4>Income</h4>
+      <div class="ac-r"><span>Bills received (cash + online)</span><b id="acBillRec">₹ 0</b></div>
+      <div class="ac-r"><span>Credit received</span><b id="acRecov">₹ 0</b></div>
+      <div class="ac-r total"><span>Total income</span><b id="acIncTot">₹ 0</b></div>
+    </div>
+
+    <div class="ac-box">
+      <h4>Expenses</h4>
+      <div class="ac-r minus"><span>Diesel</span><b id="acDsl">₹ 0</b></div>
+      <div class="ac-r minus"><span>Service</span><b id="acSvc">₹ 0</b></div>
+      <div class="ac-r minus"><span>Tractor cost (Diesel + Service)</span><b id="acTr">₹ 0</b></div>
+      <div class="ac-r minus"><span>EMI &amp; Others</span><b id="acEmi">₹ 0</b></div>
+      <div class="ac-r total"><span>Total expenses</span><b id="acExpTot">₹ 0</b></div>
+    </div>
+
+    <div class="ac-box">
+      <h4>Profit / Loss</h4>
+      <div class="ac-eq">
+        <div class="ac-eq-row"><span class="sym"></span><span>Income</span><b id="acEqInc">₹ 0</b></div>
+        <div class="ac-eq-row minus"><span class="sym">−</span><span>Expenses</span><b id="acEqExp">₹ 0</b></div>
+        <div class="ac-eq-row result" id="acPlRow"><span class="sym">=</span><span>Profit / Loss</span><b id="acPl">₹ 0</b></div>
+      </div>
+      <div class="ac-note">Outstanding credit is not counted here until it is received. Deleted credit is not counted either.</div>
+    </div>
+
+    <div class="ac-box">
+      <h4>Deleted credit (written off)</h4>
+      <div class="ac-r minus"><span>Total written off</span><b id="acWo">₹ 0</b></div>
+      <div id="acDelList"></div>
+      <div class="ac-note">Deleted credit is kept here as a record only.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rs(n) { return '₹ ' + Number(n || 0).toLocaleString('en-IN'); }
+  function bigha(n) { return Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) + ' bigha'; }
+  function dispName(n) {
+    var s = String(n || '').trim().replace(/\s*(जी|ji|JI|Ji|jI)$/, '').trim();
+    return s ? s + ' Ji' : '';
+  }
+
+  function render(a) {
+    $('acIncome').textContent = rs(a.income);
+    $('acOut').textContent = rs(a.outstanding);
+    $('acBills').textContent = rs(a.billTotal);
+    $('acBigha').textContent = bigha(a.bigha);
+    $('acExp').textContent = rs(a.expenses);
+
+    $('acBillRec').textContent = rs(a.billReceived);
+    $('acRecov').textContent = rs(a.recovered);
+    $('acIncTot').textContent = rs(a.income);
+
+    $('acDsl').textContent = rs(a.dieselTotal);
+    $('acSvc').textContent = rs(a.serviceTotal);
+    $('acTr').textContent = rs(a.tractorExp);
+    $('acEmi').textContent = rs(a.emiTotal);
+    $('acExpTot').textContent = rs(a.expenses);
+
+    $('acEqInc').textContent = rs(a.income);
+    $('acEqExp').textContent = rs(a.expenses);
+    $('acPl').textContent = (a.profit < 0 ? '- ' : '') + rs(Math.abs(a.profit));
+    $('acPlRow').classList.toggle('loss', a.profit < 0);
+
+    $('acWo').textContent = rs(a.writtenOff);
+  }
+
+  // डिलीट हुई उधारी की सूची: नाम, EST, डूबी रकम, डिलीट की तारीख
+  function renderDeleted(list) {
+    var box = $('acDelList');
+    if (!list || !list.length) {
+      box.innerHTML = '<div class="ac-muted">No deleted credit in this season</div>';
+      return;
+    }
+    box.innerHTML = list.map(function (d) {
+      return '<div class="ac-del"><span>' + esc(dispName(d.customer)) +
+        '<small>' + esc(d.est) + (d.deletedAt ? ' · deleted ' + esc(d.deletedAt) : '') + '</small></span>' +
+        '<b>' + rs(d.lost) + '</b></div>';
+    }).join('');
+  }
+
+  function load() {
+    if (!hasRun()) return;
+    google.script.run.withSuccessHandler(render).getAccounts();
+    google.script.run.withSuccessHandler(renderDeleted).getDeletedCredits();
+  }
+
+  window.openAccounts = function () {
+    $('acSheet').classList.add('acOpen');
+    load();
+  };
+  window.closeAccounts = function () {
+    $('acSheet').classList.remove('acOpen');
+  };
+  window.loadAccounts = load;
+
+  $('acX').addEventListener('click', function () { window.closeAccounts(); });
+})();
+
+(function () {
+  var sheet = document.getElementById('acSheet');
+  if (!sheet) return;
+  var pad = document.createElement('div');
+  pad.style.height = '84px';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:.5px solid #C9DBF3;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5';
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '← Back';
+  b.style.cssText = 'width:100%;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#EAF3FD;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer';
+  b.addEventListener('click', function () { window.closeAccounts(); });
+  bar.appendChild(b);
+  sheet.appendChild(pad);
+  sheet.appendChild(bar);
+})();
+</script>

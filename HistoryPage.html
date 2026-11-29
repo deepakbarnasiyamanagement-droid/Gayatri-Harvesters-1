@@ -1,0 +1,180 @@
+<style>
+  .hi-sheet{position:fixed;inset:0;background:#F5F9FE;z-index:66;overflow-y:auto;display:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#111827}
+  .hi-sheet.hiOpen{display:block}
+  .hi-head{display:flex;align-items:center;justify-content:space-between;background:#7DB3EE;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 12px}
+  .hi-head b{font-size:19px;font-weight:500}
+  .hi-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.3);color:#fff;font-size:20px;cursor:pointer;padding:0}
+  .hi-body{padding:14px 14px 96px}
+  .hi-in{width:100%;font-size:16px;padding:10px 12px;border:.5px solid #C9DBF3;border-radius:10px;background:#fff;font-family:inherit;margin-bottom:10px}
+  .hi-total{background:#154E9A;color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:15px}
+  .hi-total b{font-size:17px;font-weight:600}
+  .hi-total[hidden]{display:none}
+  .hi-sec{background:#fff;border:.5px solid #C9DBF3;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .hi-sec h4{margin:0 0 6px;font-size:14px;color:#154E9A;font-weight:500}
+  .hi-h{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:.5px solid #C9DBF3;font-size:14px}
+  .hi-h small{display:block;font-size:12px;color:#5B6B7F;margin-top:2px}
+  .hi-h b{font-weight:500;white-space:nowrap}
+  .hi-empty{font-size:13px;color:#5B6B7F}
+</style>
+
+<div id="hiSheet" class="hi-sheet">
+  <div class="hi-head">
+    <b>History</b>
+    <button id="hiX" class="hi-x" type="button">×</button>
+  </div>
+
+  <div class="hi-body">
+    <select id="hiType" class="hi-in" aria-label="Type">
+      <option value="all">All</option>
+      <option value="diesel">Diesel</option>
+      <option value="service">Service</option>
+      <option value="tractor">Tractor</option>
+      <option value="emi">EMI &amp; Others</option>
+      <option value="credit">Credit received</option>
+      <option value="bill">Bill</option>
+    </select>
+    <input id="hiSearch" class="hi-in" type="search" placeholder="Search: part, customer, mobile, village, EST no" autocomplete="off">
+
+    <div id="hiTotal" class="hi-total" hidden>
+      <span id="hiTotalLbl">Total</span>
+      <b id="hiTotalVal">₹ 0</b>
+    </div>
+
+    <div id="hiList"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var data = null;
+
+  function $(id) { return document.getElementById(id); }
+  function hasRun() { return !!(window.google && google.script && google.script.run); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function rs(n) { return '₹ ' + Number(n || 0).toLocaleString('en-IN'); }
+  function sum(list, f) { return list.reduce(function (s, x) { return s + (Number(f(x)) || 0); }, 0); }
+
+  function row(title, sub, amt) {
+    return '<div class="hi-h"><span>' + esc(title) + '<small>' + esc(sub) + '</small></span><b>' + amt + '</b></div>';
+  }
+
+  function section(title, rows, total) {
+    return '<div class="hi-sec"><h4>' + esc(title) + ' (' + rows.length + ') · ' + rs(total) + '</h4>' +
+      (rows.length ? rows.join('') : '<div class="hi-empty">Nothing here</div>') + '</div>';
+  }
+
+  // हर प्रकार का ग्रुप: पंक्तियाँ और टोटल (सर्च के हिसाब से)
+  function groups(q) {
+    function hit(parts) { return !q || parts.join(' ').toLowerCase().indexOf(q) > -1; }
+    var out = {};
+
+    var dsl = (data.diesel || []).filter(function (d) { return hit([d.name, d.time, 'diesel']); });
+    out.diesel = { title: 'Diesel', items: dsl, total: sum(dsl, function (d) { return d.amount; }),
+      rows: dsl.map(function (d) {
+        return row(d.name || 'Diesel', d.time + ' · ' + d.litres + ' L @ ₹' + d.rate, rs(d.amount));
+      }) };
+
+    var svc = (data.service || []).filter(function (s) { return hit([s.parts, s.time, 'service']); });
+    out.service = { title: 'Service', items: svc, total: sum(svc, function (s) { return s.total; }),
+      rows: svc.map(function (s) {
+        return row(s.parts || 'Service', s.time + ' · Labour ' + rs(s.labor), rs(s.total));
+      }) };
+
+    var tr = (data.tractor || []).filter(function (e) { return hit([e.parts, e.time, e.type, 'tractor']); });
+    out.tractor = { title: 'Tractor', items: tr, total: sum(tr, function (e) { return e.total; }),
+      rows: tr.map(function (e) {
+        if (e.type === 'Diesel') {
+          return row('Tractor Diesel', e.time + ' · ' + e.litres + ' L @ ₹' + e.rate, rs(e.total));
+        }
+        return row('Tractor Service', e.time + (e.parts ? ' · ' + e.parts : '') + ' · Labour ' + rs(e.labour), rs(e.total));
+      }) };
+
+    var emi = (data.emi || []).filter(function (e) { return hit([e.note, e.time, 'emi']); });
+    out.emi = { title: 'EMI & Others', items: emi, total: sum(emi, function (e) { return e.amount; }),
+      rows: emi.map(function (e) {
+        return row(e.note || 'EMI / Other', e.time, rs(e.amount));
+      }) };
+
+    var cr = (data.credit || []).filter(function (c) { return hit([c.customer, c.id, c.type]); });
+    out.credit = { title: 'Credit received', items: cr, total: sum(cr, function (c) { return c.amount; }),
+      rows: cr.map(function (c) {
+        return row(c.customer, c.time + ' · ' + c.type + ' · Balance after ' + rs(c.after), rs(c.amount));
+      }) };
+
+    var bills = (data.bills || []).filter(function (b) {
+      return hit([b.no, b.customer, b.mobile, b.village, b.season, 'bill']);
+    });
+    out.bill = { title: 'Bills', items: bills, total: sum(bills, function (b) { return b.total; }),
+      rows: bills.map(function (b) {
+        return row(b.customer + ' · ' + b.no, b.time + ' · ' + b.season + ' · ' + b.bigha + ' bigha · Credit ' + rs(b.credit), rs(b.total));
+      }) };
+
+    return out;
+  }
+
+  function draw() {
+    if (!data) { $('hiList').innerHTML = '<div class="hi-empty">Loading...</div>'; return; }
+    var type = $('hiType').value;
+    var q = $('hiSearch').value.trim().toLowerCase();
+    var g = groups(q);
+
+    // चुना हुआ प्रकार: ऊपर टोटल और सिर्फ़ वही सेक्शन
+    if (type !== 'all') {
+      var one = g[type];
+      $('hiTotal').hidden = false;
+      $('hiTotalLbl').textContent = one.title + ' total';
+      $('hiTotalVal').textContent = rs(one.total);
+      $('hiList').innerHTML = section(one.title, one.rows, one.total);
+      return;
+    }
+
+    // All: सारे सेक्शन, बिल सबसे नीचे
+    $('hiTotal').hidden = true;
+    var order = ['diesel', 'service', 'tractor', 'emi', 'credit', 'bill'];
+    $('hiList').innerHTML = order.map(function (k) {
+      return section(g[k].title, g[k].rows, g[k].total);
+    }).join('');
+  }
+
+  function load() {
+    if (!hasRun()) return;
+    google.script.run
+      .withSuccessHandler(function (d) { data = d; draw(); })
+      .withFailureHandler(function (e) {
+        $('hiList').innerHTML = '<div class="hi-empty">' + esc(e && e.message ? e.message : e) + '</div>';
+      })
+      .getHistory();
+  }
+
+  window.openHistory = function () {
+    $('hiSheet').classList.add('hiOpen');
+    draw();
+    load();
+  };
+  window.closeHistory = function () {
+    $('hiSheet').classList.remove('hiOpen');
+  };
+  window.loadHistory = load;
+
+  $('hiX').addEventListener('click', function () { window.closeHistory(); });
+  $('hiType').addEventListener('change', draw);
+  $('hiSearch').addEventListener('input', draw);
+})();
+
+(function () {
+  var sheet = document.getElementById('hiSheet');
+  if (!sheet) return;
+  var pad = document.createElement('div');
+  pad.style.height = '84px';
+  var bar = document.createElement('div');
+  bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:.5px solid #C9DBF3;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 10px);z-index:5';
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = '← Back';
+  b.style.cssText = 'width:100%;padding:12px;border:.5px solid #C9DBF3;border-radius:12px;background:#EAF3FD;color:#154E9A;font-size:16px;font-weight:500;cursor:pointer';
+  b.addEventListener('click', function () { window.closeHistory(); });
+  bar.appendChild(b);
+  sheet.appendChild(pad);
+  sheet.appendChild(bar);
+})();
+</script>
